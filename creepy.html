@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Achromatic Optical Alignment Test</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #0f1115;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .container {
+      background: #181b22;
+      border: 1px solid #2d3342;
+      padding: 36px 32px;
+      border-radius: 12px;
+      max-width: 500px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: #232936;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      color: #f8fafc;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    p.instruct {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Illusion bait: Staring target */
+    .focus-frame {
+      width: 100%;
+      height: 190px;
+      background: radial-gradient(circle, #2d3548 10%, #12141a 80%);
+      border: 1px dashed #475569;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      margin-bottom: 24px;
+      cursor: crosshair;
+    }
+
+    .faint-text {
+      font-size: 0.62rem;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.12);
+      transition: color 0.3s;
+    }
+
+    .faint-text:hover {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    .red-dot {
+      width: 5px;
+      height: 5px;
+      background: #ff4757;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #ff4757;
+      position: absolute;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .sub-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+
+    .sub-btn:hover {
+      background: #334155;
+    }
+
+    /* HORROR JUMPSCARE OVERLAY */
+    #scare-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 999999;
+      overflow: hidden;
+    }
+
+    /* Procedural terrifying face & strobe effect */
+    #scare-visual {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      filter: contrast(350%) brightness(180%) invert(0.15);
+      animation: hyper-glitch 0.04s infinite alternate;
+    }
+
+    @keyframes hyper-glitch {
+      0% {
+        transform: scale(1.3) translate(8px, -5px) rotate(1deg);
+        filter: contrast(400%) invert(1) hue-rotate(90deg);
+      }
+      25% {
+        transform: scale(1.4) translate(-10px, 8px) rotate(-1.5deg);
+        filter: contrast(350%) brightness(200%);
+      }
+      50% {
+        transform: scale(1.5) translate(12px, 6px) rotate(2deg);
+        filter: contrast(500%) invert(0.8) hue-rotate(180deg);
+      }
+      75% {
+        transform: scale(1.35) translate(-8px, -8px) rotate(-2deg);
+        filter: contrast(300%) brightness(250%) invert(0.3);
+      }
+      100% {
+        transform: scale(1.45) translate(5px, -12px) rotate(0deg);
+        filter: contrast(600%) invert(1) hue-rotate(270deg);
+      }
+    }
+
+    .strobe-bg {
+      position: absolute;
+      inset: 0;
+      background: white;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      animation: strobe 0.06s infinite;
+    }
+
+    @keyframes strobe {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 0.9; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="quiz-ui">
+    <div class="status-badge" id="step-tag">Calibration: Stage 1/3</div>
+    <h2 id="step-title">Foveal Contrast Sensitivity</h2>
+    <p class="instruct" id="step-desc">Keep your head 15 inches from the monitor. Select the contrast ring that appears sharper.</p>
+    
+    <div class="focus-frame" id="display-area">
+      <div class="red-dot"></div>
+      <div class="faint-text" id="target-text">FOCUS DIRECTLY ON CENTER POINT</div>
+    </div>
+
+    <div class="actions" id="btn-group">
+      <button onclick="advance()">Sharp Center Alignment</button>
+      <button class="sub-btn" onclick="advance()">Diffuse Outer Ring</button>
+    </div>
+  </div>
+
+  <!-- Scream Overlay -->
+  <div id="scare-screen">
+    <div class="strobe-bg"></div>
+    <!-- Terrifying high-contrast unhuman face (Creepy distorted corpse face) -->
+    <img id="scare-visual" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80" alt="Void">
+  </div>
+
+  <script>
+    let step = 0;
+
+    const stages = [
+      {
+        tag: "Calibration: Stage 1/3",
+        title: "Foveal Contrast Sensitivity",
+        desc: "Keep your eyes fixed on the red center point. Do the faint background letters blur when you do?",
+        btn1: "Yes, they disappear",
+        btn2: "No, they remain sharp"
+      },
+      {
+        tag: "Calibration: Stage 2/3",
+        title: "Perceptual Depth Shift",
+        desc: "Bring your face closer (approx. 6 inches). Focus intently on the red dot until the perimeter pulses.",
+        btn1: "It began pulsing",
+        btn2: "I need another 5 seconds"
+      },
+      {
+        tag: "Calibration: Stage 3/3",
+        title: "Micro-Saccadic Lock",
+        desc: "Stare dead center without blinking. Read the tiny hidden numbers emerging inside the dot.",
+        btn1: "I can see the digits now",
+        btn2: "Zoom in closer"
+      }
+    ];
+
+    function advance() {
+      step++;
+      if (step < stages.length) {
+        document.getElementById('step-tag').innerText = stages[step].tag;
+        document.getElementById('step-title').innerText = stages[step].title;
+        document.getElementById('step-desc').innerText = stages[step].desc;
+        
+        const btns = document.querySelectorAll('#btn-group button');
+        btns[0].innerText = stages[step].btn1;
+        btns[1].innerText = stages[step].btn2;
+      } else {
+        triggerHorror();
+      }
+    }
+
+    function triggerHorror() {
+      const overlay = document.getElementById('scare-screen');
+      overlay.style.display = 'flex';
+
+      // Lock to full screen
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      // Generate a synthesized piercing dual-frequency ear-splitting screamer tone (no external audio file required)
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Multi-oscillator cluster for dissonance and terror
+        const freqs = [180, 240, 780, 1850, 3200, 4800];
+        
+        freqs.forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          
+          osc.type = freq > 1000 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          
+          // Frequency pitch bends violently
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.8, audioCtx.currentTime + 0.15);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.4, audioCtx.currentTime + 1.2);
+          
+          gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.5);
+          
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc.start();
+          osc.stop(audioCtx.currentTime + 2.5);
+        });
+
+        // Add intense white noise burst
+        const bufferSize = audioCtx.sampleRate * 2.5;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2.0);
+
+        noise.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noise.start();
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>
